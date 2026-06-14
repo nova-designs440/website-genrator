@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InstaSite — One prompt, one live website</title>
+    <meta
+      name="description"
+      content="Describe a website in one prompt and get a live, shareable link in seconds."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ---------- Design tokens (light, friendly theme) ---------- */
+      :root {
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --ink: #15192b;
+        --muted: #6b7280;
+        --border: #e6e8f0;
+        --brand: #5b5bf0;
+        --brand-2: #8b5cf6;
+        --ok: #0f9d58;
+        --danger: #d93636;
+        --radius: 18px;
+        --shadow: 0 18px 50px rgba(30, 35, 90, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, Segoe UI,
+          Roboto, sans-serif;
+        color: var(--ink);
+        background: radial-gradient(
+            900px 420px at 100% -10%,
+            rgba(139, 92, 246, 0.12),
+            transparent 60%
+          ),
+          radial-gradient(
+            800px 400px at 0% 0%,
+            rgba(91, 91, 240, 0.12),
+            transparent 55%
+          ),
+          var(--bg);
+        min-height: 100vh;
+        line-height: 1.55;
+      }
+
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 56px 20px 80px;
+      }
+
+      /* ---------- Header ---------- */
+      header.hero {
+        text-align: center;
+        margin-bottom: 32px;
+      }
+      .logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 800;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+        margin-bottom: 22px;
+      }
+      .logo .dot {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, var(--brand), var(--brand-2));
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-size: 15px;
+      }
+      h1 {
+        font-size: clamp(30px, 6.5vw, 50px);
+        line-height: 1.08;
+        margin: 0 0 14px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+      }
+      h1 .grad {
+        background: linear-gradient(90deg, var(--brand), var(--brand-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: clamp(15px, 2.6vw, 18px);
+        max-width: 520px;
+        margin: 0 auto;
+      }
+
+      /* ---------- Composer card ---------- */
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 22px;
+      }
+      textarea#prompt {
+        width: 100%;
+        min-height: 120px;
+        resize: vertical;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+        padding: 16px;
+        outline: none;
+        background: #fbfbfe;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      textarea#prompt:focus {
+        border-color: var(--brand);
+        box-shadow: 0 0 0 4px rgba(91, 91, 240, 0.14);
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 14px 0 8px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .chip:hover {
+        color: var(--ink);
+        border-color: var(--brand);
+        background: rgba(91, 91, 240, 0.06);
+      }
+
+      button.primary {
+        width: 100%;
+        margin-top: 18px;
+        border: none;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 700;
+        font-size: 17px;
+        color: #fff;
+        padding: 16px 22px;
+        border-radius: 14px;
+        background: linear-gradient(90deg, var(--brand), var(--brand-2));
+        box-shadow: 0 12px 28px rgba(91, 91, 240, 0.32);
+        transition: transform 0.12s, opacity 0.15s;
+      }
+      button.primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+      }
+      button.primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      /* ---------- Loading ---------- */
+      .loading {
+        display: none;
+        align-items: center;
+        gap: 14px;
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .loading.show {
+        display: flex;
+      }
+      .spinner {
+        width: 22px;
+        height: 22px;
+        border: 3px solid rgba(91, 91, 240, 0.2);
+        border-top-color: var(--brand);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        flex-shrink: 0;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ---------- Error ---------- */
+      .error {
+        display: none;
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: rgba(217, 54, 54, 0.07);
+        border: 1px solid rgba(217, 54, 54, 0.3);
+        color: var(--danger);
+        font-size: 14px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .error.show {
+        display: block;
+      }
+
+      /* ---------- Result ---------- */
+      .result {
+        display: none;
+        margin-top: 26px;
+      }
+      .result.show {
+        display: block;
+      }
+      .link-card {
+        background: linear-gradient(135deg, #fff, #f3f3ff);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 22px;
+        text-align: center;
+      }
+      .link-card h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      .link-card p.sub {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .link-row {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 6px;
+      }
+      .link-row input {
+        flex: 1;
+        border: none;
+        outline: none;
+        font: inherit;
+        font-size: 14px;
+        color: var(--ink);
+        padding: 10px 12px;
+        background: transparent;
+        min-width: 0;
+      }
+      .link-row button {
+        border: none;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 700;
+        font-size: 14px;
+        color: #fff;
+        padding: 0 18px;
+        border-radius: 9px;
+        background: var(--brand);
+        white-space: nowrap;
+        transition: background 0.15s;
+      }
+      .link-row button.copied {
+        background: var(--ok);
+      }
+      .row2 {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 14px;
+      }
+      .ghost {
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 600;
+        font-size: 14px;
+        padding: 11px 16px;
+        border-radius: 11px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .ghost:hover {
+        border-color: var(--brand);
+        background: rgba(91, 91, 240, 0.05);
+      }
+
+      .preview-label {
+        margin: 22px 0 10px;
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .preview-frame {
+        width: 100%;
+        height: 480px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: #fff;
+        box-shadow: var(--shadow);
+      }
+
+      footer.foot {
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 44px;
+      }
+
+      @media (max-width: 480px) {
+        .preview-frame {
+          height: 60vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <span class="logo"><span class="dot">⚡</span> InstaSite</span>
+        <h1>One prompt. <span class="grad">One live website.</span></h1>
+        <p class="subtitle">
+          Describe what you want and get a real, shareable website link in
+          seconds — ready to send to anyone.
+        </p>
+      </header>
+
+      <!-- ============ COMPOSER ============ -->
+      <section class="panel">
+        <textarea
+          id="prompt"
+          placeholder="e.g. A landing page for a dog-walking service in Austin called Pawsome Walks — friendly, with pricing and a booking form."
+        ></textarea>
+
+        <p class="hint">Try one:</p>
+        <div class="chips" id="chips"></div>
+
+        <button class="primary" id="generateBtn">Create my website ⚡</button>
+
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <span>Building your site… this usually takes 10–25 seconds.</span>
+        </div>
+
+        <div class="error" id="error"></div>
+      </section>
+
+      <!-- ============ RESULT ============ -->
+      <section class="result" id="result">
+        <div class="link-card">
+          <h2>🎉 Your website is live!</h2>
+          <p class="sub">Copy this link and send it to anyone.</p>
+          <div class="link-row">
+            <input id="liveLink" type="text" readonly />
+            <button id="copyBtn">Copy link</button>
+          </div>
+          <div class="row2">
+            <a class="ghost" id="openLink" target="_blank" rel="noopener"
+              >↗ Open site</a
+            >
+            <button class="ghost" id="downloadBtn">⬇ Download HTML</button>
+            <button class="ghost" id="regenBtn">↻ Try again</button>
+          </div>
+        </div>
+
+        <p class="preview-label">Live preview</p>
+        <iframe
+          class="preview-frame"
+          id="preview"
+          title="Website preview"
+        ></iframe>
+      </section>
+
+      <footer class="foot">
+        Built with the Anthropic API · sites hosted on Vercel Blob
+      </footer>
+    </div>
+
+    <script>
+      // ====================================================================
+      //  Front-end logic (plain vanilla JS — no frameworks)
+      // ====================================================================
+
+      // Example prompts that fill the textarea when clicked.
+      const EXAMPLES = [
+        "A landing page for a dog-walking service called Pawsome Walks, with pricing and a booking form.",
+        "A simple site for a freelance graphic designer showing services and a portfolio.",
+        "A one-page site for a taco truck with the menu, hours, and location.",
+        "A modern site for a yoga studio with class schedule and signup.",
+      ];
+
+      // Remember the last generated HTML so "Download" can save it.
+      let lastHtml = "";
+
+      // Grab the elements we interact with.
+      const promptEl = document.getElementById("prompt");
+      const chipsEl = document.getElementById("chips");
+      const generateBtn = document.getElementById("generateBtn");
+      const loadingEl = document.getElementById("loading");
+      const errorEl = document.getElementById("error");
+      const resultEl = document.getElementById("result");
+      const previewEl = document.getElementById("preview");
+      const liveLinkEl = document.getElementById("liveLink");
+      const copyBtn = document.getElementById("copyBtn");
+      const openLink = document.getElementById("openLink");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const regenBtn = document.getElementById("regenBtn");
+
+      // ---- Build the example chips -------------------------------------
+      EXAMPLES.forEach((text) => {
+        const chip = document.createElement("button");
+        chip.className = "chip";
+        chip.type = "button";
+        chip.textContent = text.length > 46 ? text.slice(0, 43) + "…" : text;
+        chip.title = text;
+        chip.addEventListener("click", () => {
+          promptEl.value = text;
+          promptEl.focus();
+        });
+        chipsEl.appendChild(chip);
+      });
+
+      // ---- UI state helpers --------------------------------------------
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.classList.add("show");
+      }
+      function clearError() {
+        errorEl.textContent = "";
+        errorEl.classList.remove("show");
+      }
+      function setLoading(isLoading) {
+        loadingEl.classList.toggle("show", isLoading);
+        generateBtn.disabled = isLoading;
+        generateBtn.textContent = isLoading
+          ? "Building…"
+          : "Create my website ⚡";
+      }
+
+      // ---- Main action: call our serverless function -------------------
+      async function generate() {
+        const prompt = promptEl.value.trim();
+        clearError();
+
+        if (!prompt) {
+          showError("Please describe the website you want first.");
+          promptEl.focus();
+          return;
+        }
+
+        setLoading(true);
+        resultEl.classList.remove("show");
+
+        try {
+          const response = await fetch("/api/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt }),
+          });
+
+          const data = await response.json();
+
+          // Hard failure (no html at all).
+          if (!response.ok && !data.html) {
+            throw new Error(
+              data.error || "Something went wrong. Please try again."
+            );
+          }
+          if (!data.html) {
+            throw new Error("No website was returned. Please try again.");
+          }
+
+          lastHtml = data.html;
+          showResult(data.html, data.liveUrl);
+
+          // Partial success: html present but the live link failed to save.
+          if (data.error) showError(data.error);
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      // ---- Show the result ---------------------------------------------
+      function showResult(html, liveUrl) {
+        // Render preview inside the sandboxed iframe.
+        previewEl.srcdoc = html;
+
+        if (liveUrl) {
+          liveLinkEl.value = liveUrl;
+          openLink.href = liveUrl;
+          openLink.style.display = "inline-flex";
+          liveLinkEl.parentElement.style.display = "flex";
+          copyBtn.style.display = "block";
+        } else {
+          // No live link (saving failed) — hide link UI, keep preview/download.
+          liveLinkEl.value = "Live link unavailable — you can still download below.";
+          openLink.removeAttribute("href");
+          openLink.style.display = "none";
+          copyBtn.style.display = "none";
+        }
+
+        resultEl.classList.add("show");
+        resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      // ---- Copy the live link ------------------------------------------
+      copyBtn.addEventListener("click", async () => {
+        const url = liveLinkEl.value;
+        if (!url) return;
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch {
+          // Fallback for older browsers.
+          liveLinkEl.select();
+          document.execCommand("copy");
+        }
+        copyBtn.textContent = "Copied! ✓";
+        copyBtn.classList.add("copied");
+        setTimeout(() => {
+          copyBtn.textContent = "Copy link";
+          copyBtn.classList.remove("copied");
+        }, 1800);
+      });
+
+      // ---- Download the HTML file --------------------------------------
+      function download() {
+        if (!lastHtml) return;
+        const blob = new Blob([lastHtml], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "website.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // ---- Wire up buttons ---------------------------------------------
+      generateBtn.addEventListener("click", generate);
+      regenBtn.addEventListener("click", generate);
+      downloadBtn.addEventListener("click", download);
+
+      // Cmd/Ctrl + Enter to generate.
+      promptEl.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") generate();
+      });
+    </script>
+  </body>
+</html>
